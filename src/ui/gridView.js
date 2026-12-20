@@ -181,7 +181,7 @@ export function createGridView({ onReorder, onRotate, onDelete, onToggleSelect, 
     },
   });
 
-  // Event delegation untuk aksi cepat di kartu & klik thumbnail untuk Center Peek
+  // Event delegation untuk aksi cepat di kartu, Shift+Click seleksi rentang, & klik thumbnail untuk Center Peek
   gridEl.addEventListener('click', (e) => {
     const actionBtn = e.target.closest('button[data-action]');
     const cardEl = e.target.closest('[data-page-id]');
@@ -194,12 +194,16 @@ export function createGridView({ onReorder, onRotate, onDelete, onToggleSelect, 
       if (action === 'preview') onPreview?.(pageId);
       else if (action === 'rotate') onRotate(pageId);
       else if (action === 'delete') onDelete(pageId);
-      else if (action === 'toggle-select') onToggleSelect(pageId);
+      else if (action === 'toggle-select') onToggleSelect(pageId, { shiftKey: e.shiftKey });
       return;
     }
 
     if (!justDragged && e.target.closest('[data-drag-surface]')) {
-      onPreview?.(pageId);
+      if (e.shiftKey) {
+        onToggleSelect(pageId, { shiftKey: true });
+      } else {
+        onPreview?.(pageId);
+      }
     }
   });
 

@@ -1,4 +1,5 @@
 import { refreshIcons } from './icons.js';
+import { createSendMenu } from './sendMenu.js';
 
 /**
  * Floating Action Bar di bagian bawah layar untuk Organize Studio.
@@ -8,20 +9,24 @@ import { refreshIcons } from './icons.js';
  * @param {() => void} callbacks.onReset
  * @param {() => void} callbacks.onExportMerged
  * @param {() => void} callbacks.onExportSelected
+ * @param {(targetModule: string) => void} [callbacks.onSendToModule]
  */
 export function createFloatingToolbar({
   onAddFiles,
   onReset,
   onExportMerged,
   onExportSelected,
+  onSendToModule,
 }) {
+  let latestState = { totalPages: 0, selectedCount: 0 };
+
   const bar = document.createElement('div');
   bar.className =
     'pointer-events-none fixed inset-x-0 bottom-4 sm:bottom-6 z-30 hidden justify-center px-3';
 
   bar.innerHTML = `
     <div
-      class="pointer-events-auto animate-float-up flex w-full max-w-2xl flex-wrap items-center justify-between gap-2 rounded-2xl border border-zinc-200/90 bg-white/92 px-3 py-2.5 shadow-2xl shadow-zinc-950/15 backdrop-blur-xl dark:border-zinc-700/80 dark:bg-zinc-900/92 dark:shadow-black/50"
+      class="pointer-events-auto animate-float-up flex w-full max-w-3xl flex-wrap items-center justify-between gap-2 rounded-2xl border border-zinc-200/90 bg-white/92 px-3 py-2.5 shadow-2xl shadow-zinc-950/15 backdrop-blur-xl dark:border-zinc-700/80 dark:bg-zinc-900/92 dark:shadow-black/50"
     >
       <!-- Left: Add & Reset -->
       <div class="flex items-center gap-1.5">
@@ -45,8 +50,8 @@ export function createFloatingToolbar({
         </button>
       </div>
 
-      <!-- Right: Export Actions -->
-      <div class="flex items-center gap-2 ml-auto">
+      <!-- Right: Send To + Export Actions -->
+      <div data-toolbar-right class="flex flex-wrap items-center gap-2 ml-auto">
         <button
           type="button"
           data-toolbar-extract
@@ -70,10 +75,24 @@ export function createFloatingToolbar({
 
   const addBtn = bar.querySelector('[data-toolbar-add]');
   const resetBtn = bar.querySelector('[data-toolbar-reset]');
+  const rightSlot = bar.querySelector('[data-toolbar-right]');
   const extractBtn = bar.querySelector('[data-toolbar-extract]');
   const extractLabel = bar.querySelector('[data-extract-label]');
   const mergeBtn = bar.querySelector('[data-toolbar-merge]');
   const mergeLabel = bar.querySelector('[data-merge-label]');
+
+  let sendMenu = null;
+  if (onSendToModule) {
+    sendMenu = createSendMenu({
+      excludeModule: 'organize',
+      getHeaderNote: () =>
+        latestState.selectedCount > 0
+          ? `Mengirim ${latestState.selectedCount} halaman terpilih`
+          : `Mengirim semua ${latestState.totalPages} halaman`,
+      onSelectTarget: onSendToModule,
+    });
+    rightSlot.insertBefore(sendMenu.element, extractBtn);
+  }
 
   addBtn.addEventListener('click', onAddFiles);
   resetBtn.addEventListener('click', onReset);
@@ -83,8 +102,10 @@ export function createFloatingToolbar({
   refreshIcons(bar);
 
   function update({ totalPages, selectedCount, visible }) {
+    latestState = { totalPages, selectedCount };
     bar.classList.toggle('hidden', !visible);
     bar.classList.toggle('flex', visible);
+    if (!visible) sendMenu?.close();
 
     if (selectedCount > 0) {
       extractBtn.classList.remove('hidden');

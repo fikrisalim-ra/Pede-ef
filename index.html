@@ -49,26 +49,31 @@
 
         <!-- Module Switcher (Desktop) -->
         <nav id="module-nav-desktop" aria-label="Navigasi Modul"
-          class="hidden md:flex items-center gap-1 rounded-xl border border-zinc-200/90 bg-zinc-100/80 p-1 dark:border-zinc-800 dark:bg-zinc-900/90">
+          class="hidden md:flex items-center gap-0.5 lg:gap-1 rounded-xl border border-zinc-200/90 bg-zinc-100/80 p-1 dark:border-zinc-800 dark:bg-zinc-900/90">
           <button type="button" data-module="organize"
-            class="module-tab flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-sm font-medium transition-all">
-            <i data-lucide="layout-grid" class="h-4 w-4"></i>
+            class="module-tab flex items-center gap-1.5 rounded-lg px-2.5 lg:px-3 py-1.5 text-xs lg:text-[13px] font-medium whitespace-nowrap transition-all">
+            <i data-lucide="layout-grid" class="h-3.5 w-3.5 lg:h-4 lg:w-4"></i>
             <span>Organize</span>
           </button>
           <button type="button" data-module="image"
-            class="module-tab flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-sm font-medium transition-all">
-            <i data-lucide="images" class="h-4 w-4"></i>
+            class="module-tab flex items-center gap-1.5 rounded-lg px-2.5 lg:px-3 py-1.5 text-xs lg:text-[13px] font-medium whitespace-nowrap transition-all">
+            <i data-lucide="images" class="h-3.5 w-3.5 lg:h-4 lg:w-4"></i>
             <span>Konversi Gambar</span>
           </button>
           <button type="button" data-module="stamp"
-            class="module-tab flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-sm font-medium transition-all">
-            <i data-lucide="stamp" class="h-4 w-4"></i>
+            class="module-tab flex items-center gap-1.5 rounded-lg px-2.5 lg:px-3 py-1.5 text-xs lg:text-[13px] font-medium whitespace-nowrap transition-all">
+            <i data-lucide="stamp" class="h-3.5 w-3.5 lg:h-4 lg:w-4"></i>
             <span>Quick Stamp</span>
           </button>
           <button type="button" data-module="edit"
-            class="module-tab flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-sm font-medium transition-all">
-            <i data-lucide="file-pen-line" class="h-4 w-4"></i>
+            class="module-tab flex items-center gap-1.5 rounded-lg px-2.5 lg:px-3 py-1.5 text-xs lg:text-[13px] font-medium whitespace-nowrap transition-all">
+            <i data-lucide="file-pen-line" class="h-3.5 w-3.5 lg:h-4 lg:w-4"></i>
             <span>Edit PDF</span>
+          </button>
+          <button type="button" data-module="compress"
+            class="module-tab flex items-center gap-1.5 rounded-lg px-2.5 lg:px-3 py-1.5 text-xs lg:text-[13px] font-medium whitespace-nowrap transition-all">
+            <i data-lucide="gauge" class="h-3.5 w-3.5 lg:h-4 lg:w-4"></i>
+            <span>Kompres PDF</span>
           </button>
         </nav>
 
@@ -117,9 +122,14 @@
           <span>Quick Stamp</span>
         </button>
         <button type="button" data-module="edit"
-          class="module-tab flex-1 flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-all">
+          class="module-tab shrink-0 flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-all">
           <i data-lucide="file-pen-line" class="h-3.5 w-3.5"></i>
           <span>Edit PDF</span>
+        </button>
+        <button type="button" data-module="compress"
+          class="module-tab shrink-0 flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-all">
+          <i data-lucide="gauge" class="h-3.5 w-3.5"></i>
+          <span>Kompres PDF</span>
         </button>
       </div>
     </header>
@@ -137,6 +147,9 @@
 
       <!-- Module 4: Edit PDF (Per-Halaman) -->
       <section id="panel-edit" data-panel="edit" class="hidden flex-1 flex-col"></section>
+
+      <!-- Module 5: Kompres PDF -->
+      <section id="panel-compress" data-panel="compress" class="hidden flex-1 flex-col"></section>
     </main>
 
     <!-- Footer with Privacy Badge -->

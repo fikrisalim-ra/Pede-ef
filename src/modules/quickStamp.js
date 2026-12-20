@@ -1,5 +1,6 @@
 import { createDropzone } from '../ui/dropzone.js';
 import { createCanvasViewport } from '../ui/canvasViewport.js';
+import { createSendMenu } from '../ui/sendMenu.js';
 import { refreshIcons } from '../ui/icons.js';
 import { showToast } from '../ui/toast.js';
 import { showProgress, updateProgress, hideProgress } from '../ui/progressOverlay.js';
@@ -45,7 +46,7 @@ function setTogglePill(btn, active) {
  *
  * @param {HTMLElement} container
  */
-export function mountQuickStamp(container) {
+export function mountQuickStamp(container, { onSendToModule } = {}) {
   let isModuleVisible = false;
   let isBusy = false;
 
@@ -554,23 +555,37 @@ export function mountQuickStamp(container) {
         </button>
       </div>
 
-      <button
-        type="button"
-        data-stamp-export
-        class="ml-auto inline-flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-sm shadow-rose-600/25 hover:bg-rose-500 active:scale-[0.99] transition-all cursor-pointer"
-      >
-        <i data-lucide="download" class="h-4 w-4"></i>
-        <span>Terapkan &amp; Download PDF</span>
-      </button>
+      <div data-stamp-bar-right class="flex flex-wrap items-center gap-2 ml-auto">
+        <button
+          type="button"
+          data-stamp-export
+          class="inline-flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-sm shadow-rose-600/25 hover:bg-rose-500 active:scale-[0.99] transition-all cursor-pointer"
+        >
+          <i data-lucide="download" class="h-4 w-4"></i>
+          <span>Terapkan &amp; Download PDF</span>
+        </button>
+      </div>
     </div>
   `;
   refreshIcons(floatingBar);
+
+  const stampBarRight = floatingBar.querySelector('[data-stamp-bar-right]');
+  const stampExportBtn = floatingBar.querySelector('[data-stamp-export]');
+  let sendMenu = null;
+  if (onSendToModule) {
+    sendMenu = createSendMenu({
+      excludeModule: 'stamp',
+      getHeaderNote: () => 'Menerapkan stempel lalu kirim ke:',
+      onSelectTarget: handleSendToModule,
+    });
+    stampBarRight.insertBefore(sendMenu.element, stampExportBtn);
+  }
 
   floatingBar.querySelector('[data-stamp-replace]').addEventListener('click', () => {
     replaceInput.click();
   });
   floatingBar.querySelector('[data-stamp-reset]').addEventListener('click', handleReset);
-  floatingBar.querySelector('[data-stamp-export]').addEventListener('click', handleExport);
+  stampExportBtn.addEventListener('click', handleExport);
 
   container.append(replaceInput, dropzoneEl, workspaceEl, floatingBar);
 
@@ -823,6 +838,37 @@ export function mountQuickStamp(container) {
     }
   }
 
+  async function handleSendToModule(targetModule) {
+    if (isBusy || !docState.bytes || !onSendToModule) return;
+
+    const wmActive = settings.watermark.enabled && settings.watermark.text.trim().length > 0;
+    const pnActive = settings.pageNumbers.enabled;
+
+    isBusy = true;
+    showProgress('Menyiapkan PDF untuk dikirim...', 'Memproses hasil Quick Stamp...', 10);
+
+    try {
+      const outBytes =
+        wmActive || pnActive
+          ? await applyQuickStamp(docState.bytes, settings, ({ current, total, percent }) => {
+              updateProgress(percent, `Memberi stempel halaman ${current} dari ${total}...`);
+            })
+          : docState.bytes;
+
+      const filename = buildExportFilename('pede-ef-stamp', 'pdf');
+      const file = new File([outBytes], filename, { type: 'application/pdf' });
+
+      hideProgress();
+      isBusy = false;
+      onSendToModule(targetModule, file);
+    } catch (err) {
+      console.error('Quick Stamp send error:', err);
+      hideProgress();
+      isBusy = false;
+      showToast(`Gagal mengirim PDF: ${err?.message || 'Terjadi kesalahan.'}`, 'error', 4500);
+    }
+  }
+
   // Initial sync
   syncSettingsUI();
   syncWorkspaceVisibility();
@@ -830,8 +876,11 @@ export function mountQuickStamp(container) {
   return {
     onVisibilityChange(active) {
       isModuleVisible = active;
-      if (!active && qsViewport.isFullscreen()) {
-        qsViewport.setFullscreen(false);
+      if (!active) {
+        sendMenu?.close();
+        if (qsViewport.isFullscreen()) {
+          qsViewport.setFullscreen(false);
+        }
       }
       syncWorkspaceVisibility();
       if (active && docState.pdfDoc) {
@@ -841,5 +890,6 @@ export function mountQuickStamp(container) {
         });
       }
     },
+    loadExternalFile: (file) => handleIncomingPdf(file),
   };
 }

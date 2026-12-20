@@ -1,6 +1,7 @@
 import Sortable from 'sortablejs';
 import JSZip from 'jszip';
 import { createDropzone } from '../ui/dropzone.js';
+import { createSendMenu } from '../ui/sendMenu.js';
 import { refreshIcons } from '../ui/icons.js';
 import { showToast } from '../ui/toast.js';
 import { showProgress, updateProgress, hideProgress } from '../ui/progressOverlay.js';
@@ -54,7 +55,7 @@ function setOptionButtonActive(btn, active) {
  *
  * @param {HTMLElement} container
  */
-export function mountImageConverter(container) {
+export function mountImageConverter(container, { onSendToModule } = {}) {
   let activeSubMode = 'img2pdf'; // 'img2pdf' | 'pdf2img'
   let isModuleVisible = false;
   let isBusy = false;
@@ -488,23 +489,36 @@ export function mountImageConverter(container) {
         </button>
       </div>
 
-      <button
-        type="button"
-        data-bar-export
-        class="ml-auto inline-flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-sm shadow-rose-600/25 hover:bg-rose-500 active:scale-[0.99] transition-all cursor-pointer"
-      >
-        <i data-lucide="download" class="h-4 w-4"></i>
-        <span data-bar-export-label>Export ke PDF</span>
-      </button>
+      <div data-img-bar-right class="flex flex-wrap items-center gap-2 ml-auto">
+        <button
+          type="button"
+          data-bar-export
+          class="inline-flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-sm shadow-rose-600/25 hover:bg-rose-500 active:scale-[0.99] transition-all cursor-pointer"
+        >
+          <i data-lucide="download" class="h-4 w-4"></i>
+          <span data-bar-export-label>Export ke PDF</span>
+        </button>
+      </div>
     </div>
   `;
   refreshIcons(floatingBar);
 
+  const imgBarRight = floatingBar.querySelector('[data-img-bar-right]');
   const barAddBtn = floatingBar.querySelector('[data-bar-add]');
   const barAddLabel = floatingBar.querySelector('[data-bar-add-label]');
   const barResetBtn = floatingBar.querySelector('[data-bar-reset]');
   const barExportBtn = floatingBar.querySelector('[data-bar-export]');
   const barExportLabel = floatingBar.querySelector('[data-bar-export-label]');
+
+  let sendMenu = null;
+  if (onSendToModule) {
+    sendMenu = createSendMenu({
+      excludeModule: 'image',
+      getHeaderNote: () => 'Mengonversi ke PDF lalu kirim ke:',
+      onSelectTarget: handleSendImagesAsPdf,
+    });
+    imgBarRight.insertBefore(sendMenu.element, barExportBtn);
+  }
 
   barAddBtn.addEventListener('click', () => {
     if (activeSubMode === 'img2pdf') addImagesInput.click();
@@ -625,6 +639,7 @@ export function mountImageConverter(container) {
       const hasImages = imageItems.length > 0;
       floatingBar.classList.toggle('hidden', !hasImages);
       floatingBar.classList.toggle('flex', hasImages);
+      if (sendMenu) sendMenu.element.classList.toggle('hidden', !hasImages);
       if (hasImages) {
         barAddLabel.textContent = 'Tambah Gambar';
         barExportLabel.textContent = `Export ke PDF (${imageItems.length})`;
@@ -633,6 +648,7 @@ export function mountImageConverter(container) {
       const hasPdf = Boolean(pdfState.pdfDoc);
       floatingBar.classList.toggle('hidden', !hasPdf);
       floatingBar.classList.toggle('flex', hasPdf);
+      if (sendMenu) sendMenu.element.classList.add('hidden');
       if (hasPdf) {
         const fmtUpper = pdf2ImgSettings.format.toUpperCase();
         barAddLabel.textContent = 'Ganti PDF';
@@ -973,6 +989,35 @@ export function mountImageConverter(container) {
     }
   }
 
+  async function handleSendImagesAsPdf(targetModule) {
+    if (isBusy || !imageItems.length || !onSendToModule) return;
+
+    isBusy = true;
+    showProgress('Menyiapkan PDF dari gambar...', `Memproses ${imageItems.length} gambar...`, 5);
+
+    try {
+      const pdfBytes = await buildPdfFromImages(
+        imageItems,
+        img2PdfSettings,
+        ({ current, total, percent }) => {
+          updateProgress(percent, `Memasukkan gambar ${current} dari ${total}...`);
+        }
+      );
+
+      const filename = buildExportFilename('pede-ef-gambar', 'pdf');
+      const file = new File([pdfBytes], filename, { type: 'application/pdf' });
+
+      hideProgress();
+      isBusy = false;
+      onSendToModule(targetModule, file);
+    } catch (err) {
+      console.error('Send images as PDF error:', err);
+      hideProgress();
+      isBusy = false;
+      showToast(`Gagal menyiapkan PDF: ${err?.message || 'Terjadi kesalahan.'}`, 'error', 4500);
+    }
+  }
+
   // Initial state
   syncImg2PdfSettingsUI();
   syncPdf2ImgSettingsUI();
@@ -981,7 +1026,12 @@ export function mountImageConverter(container) {
   return {
     onVisibilityChange(active) {
       isModuleVisible = active;
+      if (!active) sendMenu?.close();
       syncFloatingBar();
+    },
+    loadExternalFile(file) {
+      setSubMode('pdf2img');
+      return handleIncomingPdfForImages(file);
     },
   };
 }

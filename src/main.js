@@ -1,11 +1,21 @@
 import './style.css';
 import { refreshIcons } from './ui/icons.js';
+import { showToast } from './ui/toast.js';
 import { mountOrganizeStudio } from './modules/organizeStudio.js';
 import { mountImageConverter } from './modules/imageConverter.js';
 import { mountQuickStamp } from './modules/quickStamp.js';
 import { mountPdfEditor } from './modules/pdfEditor.js';
+import { mountPdfCompressor } from './modules/pdfCompressor.js';
 
 const THEME_STORAGE_KEY = 'pede-ef-theme';
+
+const MODULE_LABELS = {
+  organize: 'Organize Studio',
+  image: 'Konversi Gambar',
+  stamp: 'Quick Stamp',
+  edit: 'Edit PDF',
+  compress: 'Kompres PDF',
+};
 
 function initThemeToggle() {
   const toggleBtn = document.getElementById('theme-toggle');
@@ -51,28 +61,57 @@ function initModuleSwitcher(moduleControllers) {
 
   // Modul default: Organize Studio
   setActiveModule('organize');
+
+  return { setActiveModule };
 }
 
 function bootstrap() {
   refreshIcons(document);
   initThemeToggle();
 
+  const moduleControllers = {};
+  let switcher = null;
+
+  async function transferFileToModule(targetModule, file) {
+    const targetCtrl = moduleControllers[targetModule];
+    if (!targetCtrl || !switcher) return;
+
+    switcher.setActiveModule(targetModule);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    if (typeof targetCtrl.loadExternalFile === 'function') {
+      showToast(
+        `Mengirim file ke ${MODULE_LABELS[targetModule] || targetModule}...`,
+        'info',
+        2200
+      );
+      await targetCtrl.loadExternalFile(file);
+    }
+  }
+
   const organizePanel = document.getElementById('panel-organize');
   const imagePanel = document.getElementById('panel-image');
   const stampPanel = document.getElementById('panel-stamp');
   const editPanel = document.getElementById('panel-edit');
+  const compressPanel = document.getElementById('panel-compress');
 
-  const organizeCtrl = organizePanel ? mountOrganizeStudio(organizePanel) : null;
-  const imageCtrl = imagePanel ? mountImageConverter(imagePanel) : null;
-  const stampCtrl = stampPanel ? mountQuickStamp(stampPanel) : null;
-  const editCtrl = editPanel ? mountPdfEditor(editPanel) : null;
+  moduleControllers.organize = organizePanel
+    ? mountOrganizeStudio(organizePanel, { onSendToModule: transferFileToModule })
+    : null;
+  moduleControllers.image = imagePanel
+    ? mountImageConverter(imagePanel, { onSendToModule: transferFileToModule })
+    : null;
+  moduleControllers.stamp = stampPanel
+    ? mountQuickStamp(stampPanel, { onSendToModule: transferFileToModule })
+    : null;
+  moduleControllers.edit = editPanel
+    ? mountPdfEditor(editPanel, { onSendToModule: transferFileToModule })
+    : null;
+  moduleControllers.compress = compressPanel
+    ? mountPdfCompressor(compressPanel, { onSendToModule: transferFileToModule })
+    : null;
 
-  initModuleSwitcher({
-    organize: organizeCtrl,
-    image: imageCtrl,
-    stamp: stampCtrl,
-    edit: editCtrl,
-  });
+  switcher = initModuleSwitcher(moduleControllers);
 }
 
 bootstrap();

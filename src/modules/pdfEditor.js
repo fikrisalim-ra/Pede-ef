@@ -1,5 +1,6 @@
 import { createDropzone } from '../ui/dropzone.js';
 import { createCanvasViewport } from '../ui/canvasViewport.js';
+import { createSendMenu } from '../ui/sendMenu.js';
 import { refreshIcons } from '../ui/icons.js';
 import { showToast } from '../ui/toast.js';
 import { showProgress, updateProgress, hideProgress } from '../ui/progressOverlay.js';
@@ -148,7 +149,7 @@ async function loadImageAsset(file) {
  *
  * @param {HTMLElement} container
  */
-export function mountPdfEditor(container) {
+export function mountPdfEditor(container, { onSendToModule } = {}) {
   let isModuleVisible = false;
   let isBusy = false;
 
@@ -495,24 +496,38 @@ export function mountPdfEditor(container) {
         </button>
       </div>
 
-      <button
-        type="button"
-        data-ed-export
-        class="ml-auto inline-flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-sm shadow-rose-600/25 hover:bg-rose-500 active:scale-[0.99] transition-all cursor-pointer"
-      >
-        <i data-lucide="download" class="h-4 w-4"></i>
-        <span data-ed-export-label>Download PDF</span>
-      </button>
+      <div data-ed-bar-right class="flex flex-wrap items-center gap-2 ml-auto">
+        <button
+          type="button"
+          data-ed-export
+          class="inline-flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-sm shadow-rose-600/25 hover:bg-rose-500 active:scale-[0.99] transition-all cursor-pointer"
+        >
+          <i data-lucide="download" class="h-4 w-4"></i>
+          <span data-ed-export-label>Download PDF</span>
+        </button>
+      </div>
     </div>
   `;
   refreshIcons(floatingBar);
 
+  const edBarRight = floatingBar.querySelector('[data-ed-bar-right]');
+  const edExportBtn = floatingBar.querySelector('[data-ed-export]');
   const exportLabelEl = floatingBar.querySelector('[data-ed-export-label]');
+  let sendMenu = null;
+  if (onSendToModule) {
+    sendMenu = createSendMenu({
+      excludeModule: 'edit',
+      getHeaderNote: () => 'Menyimpan editan lalu kirim ke:',
+      onSelectTarget: handleSendToModule,
+    });
+    edBarRight.insertBefore(sendMenu.element, edExportBtn);
+  }
+
   floatingBar.querySelector('[data-ed-replace]').addEventListener('click', () => {
     replacePdfInput.click();
   });
   floatingBar.querySelector('[data-ed-reset-all]').addEventListener('click', handleResetAll);
-  floatingBar.querySelector('[data-ed-export]').addEventListener('click', handleExport);
+  edExportBtn.addEventListener('click', handleExport);
 
   container.append(replacePdfInput, addImageOverlayInput, dropzoneEl, editorFrame, floatingBar);
 
@@ -1837,6 +1852,36 @@ export function mountPdfEditor(container) {
     }
   }
 
+  async function handleSendToModule(targetModule) {
+    if (isBusy || !docState.bytes || !onSendToModule) return;
+
+    const { totalAnnotations } = getEditedStats();
+    isBusy = true;
+    showProgress('Menyiapkan PDF untuk dikirim...', 'Menyimpan hasil editan...', 10);
+
+    try {
+      const outBytes =
+        totalAnnotations > 0
+          ? await exportEditedPdf(docState.bytes, annotationsByPage, ({ current, total, percent }) => {
+              updateProgress(percent, `Menulis editan halaman ${current} dari ${total}...`);
+            })
+          : docState.bytes;
+
+      const filename = buildExportFilename('pede-ef-edit', 'pdf');
+      const file = new File([outBytes], filename, { type: 'application/pdf' });
+
+      if (viewport.isFullscreen()) viewport.setFullscreen(false);
+      hideProgress();
+      isBusy = false;
+      onSendToModule(targetModule, file);
+    } catch (err) {
+      console.error('Edit PDF send error:', err);
+      hideProgress();
+      isBusy = false;
+      showToast(`Gagal mengirim PDF: ${err?.message || 'Terjadi kesalahan.'}`, 'error', 4500);
+    }
+  }
+
   // Init UI
   syncToolButtonsUI();
   syncStageCursor();
@@ -1846,13 +1891,17 @@ export function mountPdfEditor(container) {
   return {
     onVisibilityChange(active) {
       isModuleVisible = active;
-      if (!active && viewport.isFullscreen()) {
-        viewport.setFullscreen(false);
+      if (!active) {
+        sendMenu?.close();
+        if (viewport.isFullscreen()) {
+          viewport.setFullscreen(false);
+        }
       }
       syncWorkspaceVisibility();
       if (active && docState.pdfDoc) {
         requestAnimationFrame(() => viewport.fitToScreen());
       }
     },
+    loadExternalFile: (file) => handleIncomingPdf(file),
   };
 }
