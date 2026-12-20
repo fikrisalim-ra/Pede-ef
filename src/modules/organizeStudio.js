@@ -1,6 +1,7 @@
 import { createDropzone } from '../ui/dropzone.js';
 import { createGridView } from '../ui/gridView.js';
 import { createFloatingToolbar } from '../ui/toolbar.js';
+import { createPeekModal } from '../ui/peekModal.js';
 import { refreshIcons } from '../ui/icons.js';
 import { showToast } from '../ui/toast.js';
 import { showProgress, updateProgress, hideProgress } from '../ui/progressOverlay.js';
@@ -133,7 +134,7 @@ export function mountOrganizeStudio(container) {
     <div class="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200/70 pt-3 dark:border-zinc-800/80">
       <div data-source-pills class="flex flex-wrap items-center gap-1.5"></div>
       <span class="text-[11px] text-zinc-400 dark:text-zinc-500">
-        Geser kartu untuk mengubah urutan · Tarik file PDF baru ke mana saja untuk menambahkan
+        Klik thumbnail untuk pratinjau besar · Geser kartu untuk mengubah urutan
       </span>
     </div>
   `;
@@ -150,12 +151,22 @@ export function mountOrganizeStudio(container) {
   bulkDeleteBtn.addEventListener('click', handleDeleteSelected);
   refreshIcons(headerBar);
 
-  // 3. Grid View
+  // 3. Center Peek Preview Modal
+  const peekModal = createPeekModal({
+    getPages: () => pages,
+    getSource: (sourceId) => sources.get(sourceId),
+    onRotate: handleRotateSingle,
+    onToggleSelect: handleToggleSelectSingle,
+    onDelete: handleDeleteSingle,
+  });
+
+  // 4. Grid View
   const gridView = createGridView({
     onReorder: handleReorder,
     onRotate: handleRotateSingle,
     onDelete: handleDeleteSingle,
     onToggleSelect: handleToggleSelectSingle,
+    onPreview: (pageId) => peekModal.open(pageId),
   });
 
   // 4. Floating Toolbar
@@ -504,6 +515,7 @@ export function mountOrganizeStudio(container) {
 
   async function handleResetWorkspace() {
     if (isBusy) return;
+    peekModal.close();
 
     // Bersihkan semua Object URL thumbnail
     pages.forEach((page) => URL.revokeObjectURL(page.thumbUrl));
@@ -577,6 +589,7 @@ export function mountOrganizeStudio(container) {
 
   // Dipanggil dari main.js saat user pindah tab modul agar floating bar ikut tersembunyi/tampil
   function onVisibilityChange(isActive) {
+    if (!isActive) peekModal.close();
     floatingToolbar.update({
       totalPages: pages.length,
       selectedCount: pages.filter((p) => p.selected).length,

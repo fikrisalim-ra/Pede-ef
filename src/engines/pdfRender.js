@@ -88,6 +88,69 @@ export async function renderPageThumbnail(pdfDoc, pageNumber, targetWidth = 340)
 }
 
 /**
+ * Merender satu halaman PDF beresolusi tinggi (scale >= 1.5) untuk modal Center Peek Preview
+ * sehingga teks kecil terbaca sangat jelas, lalu langsung membebaskan memori canvas.
+ *
+ * @param {import('pdfjs-dist').PDFDocumentProxy} pdfDoc
+ * @param {number} pageNumber - 1-indexed
+ * @param {number} [minScale=1.8]
+ * @returns {Promise<{ previewUrl: string, width: number, height: number }>}
+ */
+export async function renderPageHighRes(pdfDoc, pageNumber, minScale = 1.8) {
+  const page = await pdfDoc.getPage(pageNumber);
+  const baseViewport = page.getViewport({ scale: 1 });
+
+  const requestedScale = Math.max(Number(minScale) || 1.8, 1.5);
+  // Batasi sisi terpanjang ke 2600px agar aman di RAM untuk PDF berukuran poster besar
+  const maxDim = Math.max(baseViewport.width, baseViewport.height, 1);
+  const safeScale = Math.min(requestedScale, 2600 / maxDim);
+  const viewport = page.getViewport({ scale: Math.max(safeScale, 1.5) });
+
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.floor(viewport.width));
+  canvas.height = Math.max(1, Math.floor(viewport.height));
+
+  const ctx = canvas.getContext('2d', { alpha: false });
+  if (!ctx) {
+    canvas.width = 0;
+    canvas.height = 0;
+    page.cleanup();
+    throw new Error('Gagal membuat konteks canvas 2D.');
+  }
+
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  try {
+    await page.render({
+      canvasContext: ctx,
+      viewport,
+    }).promise;
+
+    const blob = await new Promise((resolve, reject) => {
+      canvas.toBlob(
+        (result) => {
+          if (result) resolve(result);
+          else reject(new Error('Gagal merender pratinjau resolusi tinggi.'));
+        },
+        'image/jpeg',
+        0.94
+      );
+    });
+
+    return {
+      previewUrl: URL.createObjectURL(blob),
+      width: baseViewport.width,
+      height: baseViewport.height,
+    };
+  } finally {
+    canvas.width = 0;
+    canvas.height = 0;
+    page.cleanup();
+  }
+}
+
+/**
  * Merender satu halaman PDF menjadi Blob gambar JPG atau PNG sesuai skala pilihan
  * untuk fitur PDF ke Gambar.
  *

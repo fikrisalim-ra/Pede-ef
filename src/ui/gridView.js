@@ -52,10 +52,19 @@ function buildPageCard(page, orderIndex, source) {
           <i data-lucide="check" class="h-4 w-4"></i>
         </button>
 
-        <!-- Quick Hover Actions: Rotate & Delete -->
+        <!-- Quick Hover Actions: Preview, Rotate & Delete -->
         <div
           class="pointer-events-auto flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity"
         >
+          <button
+            type="button"
+            data-action="preview"
+            aria-label="Pratinjau halaman"
+            title="Pratinjau halaman (Center Peek)"
+            class="flex h-7 w-7 items-center justify-center rounded-lg border border-zinc-200/90 bg-white/95 text-zinc-700 shadow-xs backdrop-blur-md hover:border-zinc-300 hover:bg-zinc-100 hover:text-zinc-900 dark:border-zinc-700/90 dark:bg-zinc-900/95 dark:text-zinc-200 dark:hover:bg-zinc-800 dark:hover:text-white transition-colors cursor-pointer"
+          >
+            <i data-lucide="eye" class="h-3.5 w-3.5"></i>
+          </button>
           <button
             type="button"
             data-action="rotate"
@@ -77,10 +86,11 @@ function buildPageCard(page, orderIndex, source) {
         </div>
       </div>
 
-      <!-- Thumbnail Stage (Draggable Handle Area) -->
+      <!-- Thumbnail Stage (Draggable Handle Area & Click-to-Preview) -->
       <div
         data-drag-surface
-        class="thumb-stage relative flex aspect-[3/4] w-full items-center justify-center overflow-hidden p-4 cursor-grab active:cursor-grabbing"
+        title="Klik untuk pratinjau besar · Geser untuk ubah urutan"
+        class="thumb-stage relative flex aspect-[3/4] w-full items-center justify-center overflow-hidden p-4 cursor-pointer active:cursor-grabbing"
       >
         <img
           data-thumb-img
@@ -140,11 +150,14 @@ function buildPageCard(page, orderIndex, source) {
  * @param {(pageId: string) => void} callbacks.onRotate
  * @param {(pageId: string) => void} callbacks.onDelete
  * @param {(pageId: string) => void} callbacks.onToggleSelect
+ * @param {(pageId: string) => void} [callbacks.onPreview]
  */
-export function createGridView({ onReorder, onRotate, onDelete, onToggleSelect }) {
+export function createGridView({ onReorder, onRotate, onDelete, onToggleSelect, onPreview }) {
   const gridEl = document.createElement('div');
   gridEl.className =
     'grid grid-cols-2 gap-3.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 pb-28';
+
+  let justDragged = false;
 
   const sortable = Sortable.create(gridEl, {
     animation: 180,
@@ -154,15 +167,21 @@ export function createGridView({ onReorder, onRotate, onDelete, onToggleSelect }
     dragClass: 'sortable-drag',
     filter: 'button',
     preventOnFilter: false,
+    onStart: () => {
+      justDragged = true;
+    },
     onEnd: () => {
       const orderedIds = Array.from(gridEl.children)
         .map((el) => el.dataset.pageId)
         .filter(Boolean);
       onReorder(orderedIds);
+      setTimeout(() => {
+        justDragged = false;
+      }, 120);
     },
   });
 
-  // Event delegation untuk aksi cepat di kartu
+  // Event delegation untuk aksi cepat di kartu & klik thumbnail untuk Center Peek
   gridEl.addEventListener('click', (e) => {
     const actionBtn = e.target.closest('button[data-action]');
     const cardEl = e.target.closest('[data-page-id]');
@@ -172,9 +191,15 @@ export function createGridView({ onReorder, onRotate, onDelete, onToggleSelect }
     if (actionBtn) {
       e.stopPropagation();
       const action = actionBtn.dataset.action;
-      if (action === 'rotate') onRotate(pageId);
+      if (action === 'preview') onPreview?.(pageId);
+      else if (action === 'rotate') onRotate(pageId);
       else if (action === 'delete') onDelete(pageId);
       else if (action === 'toggle-select') onToggleSelect(pageId);
+      return;
+    }
+
+    if (!justDragged && e.target.closest('[data-drag-surface]')) {
+      onPreview?.(pageId);
     }
   });
 
