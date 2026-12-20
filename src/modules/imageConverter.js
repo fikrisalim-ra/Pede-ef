@@ -462,10 +462,10 @@ export function mountImageConverter(container) {
   // =========================================================================
   const floatingBar = document.createElement('div');
   floatingBar.className =
-    'fixed bottom-4 sm:bottom-6 left-1/2 z-30 hidden w-[calc(100%-1.5rem)] max-w-xl -translate-x-1/2 animate-float-up';
+    'pointer-events-none fixed inset-x-0 bottom-4 sm:bottom-6 z-30 hidden justify-center px-3';
   floatingBar.innerHTML = `
     <div
-      class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-zinc-200/90 bg-white/90 px-3 py-2.5 shadow-2xl shadow-zinc-950/15 backdrop-blur-xl dark:border-zinc-700/80 dark:bg-zinc-900/90 dark:shadow-black/50"
+      class="pointer-events-auto animate-float-up flex w-full max-w-xl flex-wrap items-center justify-between gap-2 rounded-2xl border border-zinc-200/90 bg-white/92 px-3 py-2.5 shadow-2xl shadow-zinc-950/15 backdrop-blur-xl dark:border-zinc-700/80 dark:bg-zinc-900/92 dark:shadow-black/50"
     >
       <div class="flex items-center gap-1.5">
         <button
@@ -617,12 +617,14 @@ export function mountImageConverter(container) {
   function syncFloatingBar() {
     if (!isModuleVisible) {
       floatingBar.classList.add('hidden');
+      floatingBar.classList.remove('flex');
       return;
     }
 
     if (activeSubMode === 'img2pdf') {
       const hasImages = imageItems.length > 0;
       floatingBar.classList.toggle('hidden', !hasImages);
+      floatingBar.classList.toggle('flex', hasImages);
       if (hasImages) {
         barAddLabel.textContent = 'Tambah Gambar';
         barExportLabel.textContent = `Export ke PDF (${imageItems.length})`;
@@ -630,6 +632,7 @@ export function mountImageConverter(container) {
     } else {
       const hasPdf = Boolean(pdfState.pdfDoc);
       floatingBar.classList.toggle('hidden', !hasPdf);
+      floatingBar.classList.toggle('flex', hasPdf);
       if (hasPdf) {
         const fmtUpper = pdf2ImgSettings.format.toUpperCase();
         barAddLabel.textContent = 'Ganti PDF';

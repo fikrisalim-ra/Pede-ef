@@ -63,6 +63,11 @@
             <i data-lucide="stamp" class="h-4 w-4"></i>
             <span>Quick Stamp</span>
           </button>
+          <button type="button" data-module="edit"
+            class="module-tab flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-sm font-medium transition-all">
+            <i data-lucide="file-pen-line" class="h-4 w-4"></i>
+            <span>Edit PDF</span>
+          </button>
         </nav>
 
         <!-- Right Actions: Privacy Badge + Theme Toggle -->
@@ -100,6 +105,11 @@
           <i data-lucide="stamp" class="h-3.5 w-3.5"></i>
           <span>Quick Stamp</span>
         </button>
+        <button type="button" data-module="edit"
+          class="module-tab flex-1 flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-all">
+          <i data-lucide="file-pen-line" class="h-3.5 w-3.5"></i>
+          <span>Edit PDF</span>
+        </button>
       </div>
     </header>
 
@@ -113,6 +123,9 @@
 
       <!-- Module 3: Quick Stamp -->
       <section id="panel-stamp" data-panel="stamp" class="hidden flex-1 flex-col"></section>
+
+      <!-- Module 4: Edit PDF (Per-Halaman) -->
+      <section id="panel-edit" data-panel="edit" class="hidden flex-1 flex-col"></section>
     </main>
 
     <!-- Footer with Privacy Badge -->
@@ -132,7 +145,7 @@
 
   <!-- Global Progress Overlay -->
   <div id="progress-overlay"
-    class="fixed inset-0 z-50 hidden items-center justify-center bg-zinc-950/60 backdrop-blur-sm p-4" role="status"
+    class="fixed inset-0 z-[60] hidden items-center justify-center bg-zinc-950/60 backdrop-blur-sm p-4" role="status"
     aria-live="polite">
     <div
       class="w-full max-w-sm rounded-2xl border border-zinc-200 bg-white p-6 shadow-2xl dark:border-zinc-800 dark:bg-zinc-900">
@@ -158,7 +171,7 @@
 
   <!-- Toast Container -->
   <div id="toast-container" aria-live="polite"
-    class="pointer-events-none fixed top-20 right-4 z-50 flex w-full max-w-sm flex-col gap-2"></div>
+    class="pointer-events-none fixed top-20 right-4 z-[60] flex w-full max-w-sm flex-col gap-2"></div>
 
   <script type="module" src="/src/main.js"></script>
 </body>

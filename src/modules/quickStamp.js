@@ -1,4 +1,5 @@
 import { createDropzone } from '../ui/dropzone.js';
+import { createCanvasViewport } from '../ui/canvasViewport.js';
 import { refreshIcons } from '../ui/icons.js';
 import { showToast } from '../ui/toast.js';
 import { showProgress, updateProgress, hideProgress } from '../ui/progressOverlay.js';
@@ -105,7 +106,7 @@ export function mountQuickStamp(container) {
   const workspaceEl = document.createElement('div');
   workspaceEl.className = 'hidden flex-1 flex-col lg:flex-row items-start gap-6 pb-28';
 
-  // Left: Live Preview Panel
+  // Left: Live Preview Panel (juga berfungsi sebagai fullscreenHost)
   const previewCol = document.createElement('div');
   previewCol.className =
     'w-full flex-1 flex flex-col rounded-2xl border border-zinc-200/90 bg-white/80 overflow-hidden dark:border-zinc-800 dark:bg-zinc-900/60';
@@ -121,49 +122,74 @@ export function mountQuickStamp(container) {
         </div>
       </div>
 
-      <div class="flex items-center gap-1.5">
-        <button
-          type="button"
-          data-stamp-prev
-          aria-label="Halaman sebelumnya"
-          class="flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-100 disabled:opacity-35 disabled:pointer-events-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
-        >
-          <i data-lucide="chevron-left" class="h-4 w-4"></i>
-        </button>
-        <span data-stamp-pager class="min-w-[82px] text-center text-xs font-medium tabular-nums text-zinc-600 dark:text-zinc-300">
-          Hal. 1 / 1
-        </span>
-        <button
-          type="button"
-          data-stamp-next
-          aria-label="Halaman berikutnya"
-          class="flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-100 disabled:opacity-35 disabled:pointer-events-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
-        >
-          <i data-lucide="chevron-right" class="h-4 w-4"></i>
-        </button>
+      <div class="flex flex-wrap items-center gap-1.5">
+        <div class="flex items-center gap-1">
+          <button
+            type="button"
+            data-stamp-prev
+            aria-label="Halaman sebelumnya"
+            class="flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-100 disabled:opacity-35 disabled:pointer-events-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+          >
+            <i data-lucide="chevron-left" class="h-4 w-4"></i>
+          </button>
+          <span data-stamp-pager class="min-w-[76px] text-center text-xs font-medium tabular-nums text-zinc-600 dark:text-zinc-300">
+            Hal. 1 / 1
+          </span>
+          <button
+            type="button"
+            data-stamp-next
+            aria-label="Halaman berikutnya"
+            class="flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-100 disabled:opacity-35 disabled:pointer-events-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+          >
+            <i data-lucide="chevron-right" class="h-4 w-4"></i>
+          </button>
+        </div>
+
+        <div class="hidden sm:block h-5 w-px bg-zinc-200 dark:bg-zinc-800 mx-0.5"></div>
+
+        <!-- Zoom & Fullscreen Controls -->
+        <div class="flex items-center gap-1">
+          <button type="button" data-qs-zoom-out title="Perkecil" aria-label="Perkecil" class="flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800 cursor-pointer">
+            <i data-lucide="minus" class="h-3.5 w-3.5"></i>
+          </button>
+          <button type="button" data-qs-zoom-100 title="Setel ke 100%" class="h-8 min-w-[46px] rounded-lg border border-zinc-200 bg-zinc-50 px-1.5 text-[11px] font-semibold tabular-nums text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 cursor-pointer">100%</button>
+          <button type="button" data-qs-zoom-in title="Perbesar" aria-label="Perbesar" class="flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800 cursor-pointer">
+            <i data-lucide="plus" class="h-3.5 w-3.5"></i>
+          </button>
+          <button type="button" data-qs-fit title="Pas ke layar" aria-label="Pas ke layar" class="flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800 cursor-pointer">
+            <i data-lucide="scan" class="h-3.5 w-3.5"></i>
+          </button>
+          <button type="button" data-qs-fullscreen title="Layar penuh (ESC untuk keluar)" aria-label="Layar penuh" class="flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-zinc-900 text-white hover:bg-zinc-800 dark:border-zinc-700 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-white cursor-pointer">
+            <i data-lucide="maximize-2" data-qs-fs-enter class="h-3.5 w-3.5"></i>
+            <i data-lucide="minimize-2" data-qs-fs-exit class="h-3.5 w-3.5 hidden"></i>
+          </button>
+        </div>
       </div>
     </div>
 
-    <div class="thumb-stage flex min-h-[420px] sm:min-h-[540px] flex-1 items-center justify-center p-6">
-      <div data-preview-frame class="relative inline-block leading-none shadow-2xl ring-1 ring-black/10 dark:ring-white/10 rounded-sm overflow-hidden bg-white">
-        <img
-          data-stamp-img
-          src=""
-          alt="Pratinjau halaman PDF"
-          class="block max-h-[520px] max-w-full w-auto h-auto select-none"
-        />
-        <!-- Live Overlay Layer -->
-        <div class="pointer-events-none absolute inset-0 overflow-hidden select-none">
-          <div
-            data-overlay-wm
-            class="absolute left-1/2 top-1/2 whitespace-nowrap font-bold tracking-normal leading-none"
-            style="font-family: Helvetica, Arial, sans-serif;"
-          ></div>
-          <div
-            data-overlay-pn
-            class="absolute whitespace-nowrap font-normal leading-none tabular-nums"
-            style="font-family: Helvetica, Arial, sans-serif; color: rgb(66, 66, 76);"
-          ></div>
+    <div data-qs-stage class="thumb-stage relative min-h-[420px] sm:min-h-[540px] flex-1 overflow-hidden select-none touch-none">
+      <div data-qs-world class="absolute top-0 left-0">
+        <div data-preview-frame class="relative leading-none shadow-2xl ring-1 ring-black/10 dark:ring-white/10 rounded-sm overflow-hidden bg-white" style="width: 520px; height: 735px;">
+          <img
+            data-stamp-img
+            src=""
+            alt="Pratinjau halaman PDF"
+            draggable="false"
+            class="pointer-events-none block h-full w-full select-none"
+          />
+          <!-- Live Overlay Layer -->
+          <div class="pointer-events-none absolute inset-0 overflow-hidden select-none">
+            <div
+              data-overlay-wm
+              class="absolute left-1/2 top-1/2 whitespace-nowrap font-bold tracking-normal leading-none"
+              style="font-family: Helvetica, Arial, sans-serif;"
+            ></div>
+            <div
+              data-overlay-pn
+              class="absolute whitespace-nowrap font-normal leading-none tabular-nums"
+              style="font-family: Helvetica, Arial, sans-serif; color: rgb(66, 66, 76);"
+            ></div>
+          </div>
         </div>
       </div>
     </div>
@@ -175,18 +201,45 @@ export function mountQuickStamp(container) {
   const prevBtn = previewCol.querySelector('[data-stamp-prev]');
   const nextBtn = previewCol.querySelector('[data-stamp-next]');
   const pagerEl = previewCol.querySelector('[data-stamp-pager]');
+  const qsStageEl = previewCol.querySelector('[data-qs-stage]');
+  const qsWorldEl = previewCol.querySelector('[data-qs-world]');
+  const previewFrame = previewCol.querySelector('[data-preview-frame]');
   const previewImg = previewCol.querySelector('[data-stamp-img]');
   const overlayWmEl = previewCol.querySelector('[data-overlay-wm]');
   const overlayPnEl = previewCol.querySelector('[data-overlay-pn]');
+  const qsZoomOutBtn = previewCol.querySelector('[data-qs-zoom-out]');
+  const qsZoom100Btn = previewCol.querySelector('[data-qs-zoom-100]');
+  const qsZoomInBtn = previewCol.querySelector('[data-qs-zoom-in]');
+  const qsFitBtn = previewCol.querySelector('[data-qs-fit]');
+  const qsFsBtn = previewCol.querySelector('[data-qs-fullscreen]');
+  const qsFsEnter = previewCol.querySelector('[data-qs-fs-enter]');
+  const qsFsExit = previewCol.querySelector('[data-qs-fs-exit]');
+
+  const qsViewport = createCanvasViewport({
+    stageEl: qsStageEl,
+    worldEl: qsWorldEl,
+    contentEl: previewFrame,
+    fullscreenHost: previewCol,
+    isActive: () => isModuleVisible && Boolean(docState.pdfDoc),
+    isHandToolSelected: () => true, // Preview Quick Stamp selalu bisa langsung digeser (Hand Tool aktif)
+    onZoomChange: (s) => {
+      qsZoom100Btn.textContent = `${Math.round(s * 100)}%`;
+    },
+    onFullscreenChange: (isFs) => {
+      qsFsEnter.classList.toggle('hidden', isFs);
+      qsFsExit.classList.toggle('hidden', !isFs);
+    },
+  });
+  qsViewport.syncCursor();
+
+  qsZoomOutBtn.addEventListener('click', () => qsViewport.zoomOut());
+  qsZoomInBtn.addEventListener('click', () => qsViewport.zoomIn());
+  qsZoom100Btn.addEventListener('click', () => qsViewport.zoomTo(1));
+  qsFitBtn.addEventListener('click', () => qsViewport.fitToScreen());
+  qsFsBtn.addEventListener('click', () => qsViewport.toggleFullscreen());
 
   prevBtn.addEventListener('click', () => changePreviewPage(-1));
   nextBtn.addEventListener('click', () => changePreviewPage(1));
-
-  // Sinkronkan skala overlay setiap kali gambar preview berubah ukuran (responsive resize)
-  const resizeObserver = new ResizeObserver(() => {
-    syncLiveOverlay();
-  });
-  resizeObserver.observe(previewImg);
   previewImg.addEventListener('load', () => syncLiveOverlay());
 
   // Right: Settings Column
@@ -475,10 +528,10 @@ export function mountQuickStamp(container) {
   // 3. Floating Action Bar
   const floatingBar = document.createElement('div');
   floatingBar.className =
-    'fixed bottom-4 sm:bottom-6 left-1/2 z-30 hidden w-[calc(100%-1.5rem)] max-w-xl -translate-x-1/2 animate-float-up';
+    'pointer-events-none fixed inset-x-0 bottom-4 sm:bottom-6 z-30 hidden justify-center px-3';
   floatingBar.innerHTML = `
     <div
-      class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-zinc-200/90 bg-white/90 px-3 py-2.5 shadow-2xl shadow-zinc-950/15 backdrop-blur-xl dark:border-zinc-700/80 dark:bg-zinc-900/90 dark:shadow-black/50"
+      class="pointer-events-auto animate-float-up flex w-full max-w-xl flex-wrap items-center justify-between gap-2 rounded-2xl border border-zinc-200/90 bg-white/92 px-3 py-2.5 shadow-2xl shadow-zinc-950/15 backdrop-blur-xl dark:border-zinc-700/80 dark:bg-zinc-900/92 dark:shadow-black/50"
     >
       <div class="flex items-center gap-1.5">
         <button
@@ -553,11 +606,11 @@ export function mountQuickStamp(container) {
   }
 
   function syncLiveOverlay() {
-    const imgWidth = previewImg.clientWidth;
-    if (!imgWidth || !docState.pageWidthPt) return;
+    const frameWidth = previewFrame.offsetWidth || 520;
+    if (!frameWidth || !docState.pageWidthPt) return;
 
     // Rasio pixel tampilan terhadap PDF points agar ukuran font & margin akurat 1:1
-    const pxPerPt = imgWidth / docState.pageWidthPt;
+    const pxPerPt = frameWidth / docState.pageWidthPt;
 
     // 1. Watermark overlay
     const wmText = settings.watermark.text.trim();
@@ -606,7 +659,9 @@ export function mountQuickStamp(container) {
     dropzoneEl.classList.toggle('hidden', hasPdf);
     workspaceEl.classList.toggle('hidden', !hasPdf);
     workspaceEl.classList.toggle('flex', hasPdf);
-    floatingBar.classList.toggle('hidden', !(hasPdf && isModuleVisible));
+    const showBar = hasPdf && isModuleVisible;
+    floatingBar.classList.toggle('hidden', !showBar);
+    floatingBar.classList.toggle('flex', showBar);
   }
 
   // =========================================================================
@@ -628,9 +683,9 @@ export function mountQuickStamp(container) {
     docState.previewPage = 1;
   }
 
-  async function renderPreviewPage(pageNum) {
+  async function renderPreviewPage(pageNum, shouldFit = false) {
     if (!docState.pdfDoc) return;
-    const { thumbUrl, width, height } = await renderPageThumbnail(docState.pdfDoc, pageNum, 600);
+    const { thumbUrl, width, height } = await renderPageThumbnail(docState.pdfDoc, pageNum, 900);
 
     if (docState.previewUrl) {
       URL.revokeObjectURL(docState.previewUrl);
@@ -640,12 +695,20 @@ export function mountQuickStamp(container) {
     docState.pageWidthPt = width || 595.28;
     docState.pageHeightPt = height || 841.89;
 
+    const frameW = 520;
+    const frameH = Math.round(frameW * (docState.pageHeightPt / Math.max(docState.pageWidthPt, 1)));
+    previewFrame.style.width = `${frameW}px`;
+    previewFrame.style.height = `${frameH}px`;
+
     previewImg.src = thumbUrl;
     pagerEl.textContent = `Hal. ${pageNum} / ${docState.pageCount}`;
     prevBtn.disabled = pageNum <= 1;
     nextBtn.disabled = pageNum >= docState.pageCount;
 
-    requestAnimationFrame(() => syncLiveOverlay());
+    requestAnimationFrame(() => {
+      syncLiveOverlay();
+      if (shouldFit) qsViewport.fitToScreen(24);
+    });
   }
 
   async function changePreviewPage(delta) {
@@ -688,8 +751,9 @@ export function mountQuickStamp(container) {
       filenameEl.textContent = file.name;
       metaEl.textContent = `${pdfDoc.numPages} halaman · ${formatFileSize(file.size)}`;
 
-      await renderPreviewPage(1);
+      await renderPreviewPage(1, true);
       syncWorkspaceVisibility();
+      requestAnimationFrame(() => qsViewport.fitToScreen(24));
       updateProgress(100, 'Selesai!');
       showToast(`PDF dimuat (${pdfDoc.numPages} halaman). Sesuaikan stempel di kanan.`, 'success', 3200);
     } catch (err) {
@@ -766,9 +830,15 @@ export function mountQuickStamp(container) {
   return {
     onVisibilityChange(active) {
       isModuleVisible = active;
+      if (!active && qsViewport.isFullscreen()) {
+        qsViewport.setFullscreen(false);
+      }
       syncWorkspaceVisibility();
       if (active && docState.pdfDoc) {
-        requestAnimationFrame(() => syncLiveOverlay());
+        requestAnimationFrame(() => {
+          syncLiveOverlay();
+          qsViewport.fitToScreen(24);
+        });
       }
     },
   };

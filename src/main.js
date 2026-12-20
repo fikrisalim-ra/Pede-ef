@@ -3,6 +3,7 @@ import { refreshIcons } from './ui/icons.js';
 import { mountOrganizeStudio } from './modules/organizeStudio.js';
 import { mountImageConverter } from './modules/imageConverter.js';
 import { mountQuickStamp } from './modules/quickStamp.js';
+import { mountPdfEditor } from './modules/pdfEditor.js';
 
 const THEME_STORAGE_KEY = 'pede-ef-theme';
 
@@ -59,15 +60,18 @@ function bootstrap() {
   const organizePanel = document.getElementById('panel-organize');
   const imagePanel = document.getElementById('panel-image');
   const stampPanel = document.getElementById('panel-stamp');
+  const editPanel = document.getElementById('panel-edit');
 
   const organizeCtrl = organizePanel ? mountOrganizeStudio(organizePanel) : null;
   const imageCtrl = imagePanel ? mountImageConverter(imagePanel) : null;
   const stampCtrl = stampPanel ? mountQuickStamp(stampPanel) : null;
+  const editCtrl = editPanel ? mountPdfEditor(editPanel) : null;
 
   initModuleSwitcher({
     organize: organizeCtrl,
     image: imageCtrl,
     stamp: stampCtrl,
+    edit: editCtrl,
   });
 }
 

@@ -94,9 +94,9 @@ function buildPageCard(page, orderIndex, source) {
 
       <!-- Footer Info -->
       <div
-        class="flex items-center justify-between gap-2 border-t border-zinc-100 bg-zinc-50/80 px-3 py-2 text-xs dark:border-zinc-800/80 dark:bg-zinc-900/70"
+        class="flex items-center justify-between gap-2 border-t border-zinc-100 bg-zinc-50/80 px-2.5 py-2 text-xs dark:border-zinc-800/80 dark:bg-zinc-900/70"
       >
-        <div class="flex items-center gap-1.5 min-w-0">
+        <div class="flex shrink-0 items-center gap-1.5 whitespace-nowrap">
           <span
             data-page-number
             class="shrink-0 font-semibold tabular-nums text-zinc-800 dark:text-zinc-100"
@@ -106,19 +106,19 @@ function buildPageCard(page, orderIndex, source) {
             data-rotation-badge
             class="${
               rotation === 0 ? 'hidden' : 'inline-flex'
-            } shrink-0 items-center rounded-md bg-rose-500/12 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-rose-600 dark:text-rose-400"
+            } shrink-0 items-center rounded-md bg-rose-500/15 px-1.5 py-0.5 text-[10px] font-semibold leading-none tabular-nums text-rose-600 dark:text-rose-400"
             >${rotation}°</span
           >
         </div>
 
-        <div class="flex items-center gap-1.5 min-w-0" title="${sourceName} — Hal. asli ${
+        <div class="flex min-w-0 flex-1 items-center justify-end gap-1.5 overflow-hidden" title="${sourceName} — Hal. asli ${
           page.pageIndex + 1
         }">
           <span
             class="h-2 w-2 shrink-0 rounded-full"
             style="background-color: ${sourceColor}"
           ></span>
-          <span class="truncate text-[11px] text-zinc-500 dark:text-zinc-400"></span>
+          <span class="min-w-0 truncate text-[11px] text-zinc-500 dark:text-zinc-400"></span>
         </div>
       </div>
     </div>

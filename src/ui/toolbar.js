@@ -17,11 +17,11 @@ export function createFloatingToolbar({
 }) {
   const bar = document.createElement('div');
   bar.className =
-    'fixed bottom-4 sm:bottom-6 left-1/2 z-30 hidden w-[calc(100%-1.5rem)] max-w-2xl -translate-x-1/2 animate-float-up';
+    'pointer-events-none fixed inset-x-0 bottom-4 sm:bottom-6 z-30 hidden justify-center px-3';
 
   bar.innerHTML = `
     <div
-      class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-zinc-200/90 bg-white/90 px-3 py-2.5 shadow-2xl shadow-zinc-950/15 backdrop-blur-xl dark:border-zinc-700/80 dark:bg-zinc-900/90 dark:shadow-black/50"
+      class="pointer-events-auto animate-float-up flex w-full max-w-2xl flex-wrap items-center justify-between gap-2 rounded-2xl border border-zinc-200/90 bg-white/92 px-3 py-2.5 shadow-2xl shadow-zinc-950/15 backdrop-blur-xl dark:border-zinc-700/80 dark:bg-zinc-900/92 dark:shadow-black/50"
     >
       <!-- Left: Add & Reset -->
       <div class="flex items-center gap-1.5">
@@ -84,6 +84,7 @@ export function createFloatingToolbar({
 
   function update({ totalPages, selectedCount, visible }) {
     bar.classList.toggle('hidden', !visible);
+    bar.classList.toggle('flex', visible);
 
     if (selectedCount > 0) {
       extractBtn.classList.remove('hidden');
